@@ -1,4 +1,5 @@
 import Header from "./components/Header";
+import Footer from "./components/Footer";
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
           Your world of entertainment.
         </p>
       </main>
+      <Footer />
     </div>
   );
 }

@@ -1,83 +1,122 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom"
-import { Search, Menu, Bookmark, UserRound } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
 
 function Header() {
     const [menuOpen, setMenuOpen] = useState(false);
 
     const links = [
         { name: "Home", path: "/" },
-        { name: "Movies", path: "movies" },
+        { name: "Movies", path: "/movies" },
         { name: "Series", path: "/series" },
         { name: "Explore", path: "/explore" },
     ];
 
+    const navLinkClass = ({ isActive }) =>
+        `relative py-2 text-sm font-semibold transition-colors duration-200 ${isActive
+            ? "text-white after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:rounded-full after:bg-violet-500"
+            : "text-gray-400 hover:text-white"
+        }`;
+
     return (
-        <header className=" sticky  top-0 z-50 border-b border-white/10 bg-[#080710]/95 backdrop-blur-xl">
-            <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-8 px-5 sm:px-8 lg:px-16">
-                <Link to="/" className="flex shrink-0 items-center gap-2.5 text-xl font-extrabold tracking-tight">
-                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-blue-500 text-2xl italic">
-                        S
+        <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#080710]/95 backdrop-blur-xl">
+            <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
+                <Link
+                    to="/"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex shrink-0 items-center gap-2.5 text-xl font-extrabold tracking-tight text-white"
+                >
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-blue-500 shadow-lg shadow-violet-500/20">
+                        <i className="fa-solid fa-play text-sm text-white"></i>
                     </span>
-                    STREAM<span className="-ml-2 text-violet-400">ZONE</span>
+                    <span>
+                        STREAM<span className="text-violet-400">ZONE</span>
+                    </span>
                 </Link>
 
-                <nav className="hidden items-center gap-8 md:flex">
+               <nav className="hidden items-center gap-9 md:flex">
                     {links.map((link) => (
-                        <NavLink key={link.name}
+                        <NavLink
+                            key={link.name}
                             to={link.path}
                             end={link.path === "/"}
-                            className={({ isActive }) => `text-sm font-semibold transition-colors ${isActive ? "text-white" : "text-gray-400 hover:text-white"
-                                }`
-                            }
+                            className={navLinkClass}
                         >
                             {link.name}
                         </NavLink>
                     ))}
                 </nav>
 
-                <div className="ml-auto flex items-center gap-5">
-                    <button aria-label="Search" className="text-gray-300 transition hover:text-white">
-                        <Search size={20} />
+                <div className="ml-auto flex items-center gap-5 md:ml-0">
+                    <button
+                        type="button"
+                        aria-label="Search"
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-gray-400 transition hover:bg-white/10 hover:text-white"
+                    >
+                        <i className="fa-solid fa-magnifying-glass text-lg"></i>
                     </button>
 
-                    <Link to="/watchlist" aria-label="Watchlist" className="text-gray-300 transition hover:text-white">
-                        <Bookmark size={20} />
+                    <Link
+                        to="/watchlist"
+                        aria-label="My Watchlist"
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-gray-400 transition hover:bg-white/10 hover:text-white"
+                    >
+                        <i className="fa-regular fa-bookmark text-lg"></i>
                     </Link>
 
-                    <Link to="/login" className="hidden items-center gap-2 rounded-lg border border-violet-400/30 bg-violet-500/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500/20 sm:flex">
-                        <UserRound size={17} />
+                    <Link
+                        to="/login"
+                        className="hidden items-center gap-2 rounded-lg border border-violet-400/30 bg-violet-500/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-violet-400/60 hover:bg-violet-500/20 sm:flex"
+                    >
+                        <i className="fa-regular fa-user"></i>
                         Sign In
                     </Link>
                 </div>
 
-                <button onClick={() => setMenuOpen(!menuOpen)}
-                    aria-label="Toggle menu" className="text-white md:hidden">
-                    {menuOpen ? <x size={24} /> : <menu size={24} />}
+               <button
+                    type="button"
+                    onClick={() => setMenuOpen(!menuOpen)}
+                    aria-label={menuOpen ? "Close menu" : "Open menu"}
+                    aria-expanded={menuOpen}
+                    aria-controls="mobile-navigation"
+                    className="ml-3 flex h-10 w-10 items-center justify-center rounded-lg text-white transition hover:bg-white/10 md:hidden"
+                >
+                    <i className={`fa-solid ${menuOpen ? "fa-xmark" : "fa-bars"} text-xl`}></i>
                 </button>
             </div>
 
-            {menuOpen && (
-                <nav className="border-t border-white/10 bg-[#0d0a18] px-6 py-5 md:hidden">
-                    <div className="flex flex-col gap-5">
-                        {link.map((link) => (
-                            <NavLink key={link.name}
-                                to={link.path}
-                                end={link.path === "/"}
-                                onClick={() => setMenuOpen(false)}
-                                className={({ isActive }) => `text-sm font-semibold ${isActive ? "text-violet-400" : "text-gray-300"
+            <div
+                id="mobile-navigation"
+                className={`overflow-hidden border-t border-white/[0.08] bg-[#0d0a18] transition-all duration-300 md:hidden ${menuOpen ? "max-h-96 opacity-100" : "max-h-0 border-transparent opacity-0"
+                    }`}
+            >
+                <nav className="flex flex-col px-5 py-4">
+                    {links.map((link) => (
+                        <NavLink
+                            key={link.name}
+                            to={link.path}
+                            end={link.path === "/"}
+                            onClick={() => setMenuOpen(false)}
+                            className={({ isActive }) =>
+                                `rounded-lg px-4 py-3 text-sm font-semibold transition ${isActive
+                                    ? "bg-violet-500/10 text-violet-400"
+                                    : "text-gray-300 hover:bg-white/5 hover:text-white"
+                                }`
+                            }
+                        >
+                            {link.name}
+                        </NavLink>
+                    ))}
 
-                                    }`
-                                }>
-                                {link.name}
-                            </NavLink>
-                        ))}
-                        <Link to="/login" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-white">
-                            Sign In
-                        </Link>
-                    </div>
+                    <Link
+                        to="/login"
+                        onClick={() => setMenuOpen(false)}
+                        className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 p-3 text-sm font-semibold text-white transition hover:opacity-90"
+                    >
+                        <i className="fa-regular fa-user"></i>
+                        Sign In
+                    </Link>
                 </nav>
-            )}
+            </div>
         </header>
     );
 }
