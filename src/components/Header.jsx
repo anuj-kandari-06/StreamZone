@@ -23,8 +23,7 @@ function Header() {
                 <Link
                     to="/"
                     onClick={() => setMenuOpen(false)}
-                    className="flex shrink-0 items-center gap-2.5 text-xl font-extrabold tracking-tight text-white"
-                >
+                    className="flex shrink-0 items-center gap-2.5 text-xl font-extrabold tracking-tight text-white">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-blue-500 shadow-lg shadow-violet-500/20">
                         <i className="fa-solid fa-play text-sm text-white"></i>
                     </span>
@@ -46,7 +45,7 @@ function Header() {
                     ))}
                 </nav>
 
-                <div className="ml-auto flex items-center gap-5 md:ml-0">
+                <div className="ml-auto flex items-center gap-3 md:ml-0">
                     <button
                         type="button"
                         aria-label="Search"
@@ -65,8 +64,7 @@ function Header() {
 
                     <Link
                         to="/login"
-                        className="hidden items-center gap-2 rounded-lg border border-violet-400/30 bg-violet-500/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-violet-400/60 hover:bg-violet-500/20 sm:flex"
-                    >
+                        className="hidden items-center gap-2 rounded-lg border border-violet-400/30 bg-violet-500/10 px-5 py-2 text-sm font-semibold text-white transition hover:border-violet-400/60 hover:bg-violet-500/20 sm:flex">
                         <i className="fa-regular fa-user"></i>
                         Sign In
                     </Link>
