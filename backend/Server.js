@@ -82,3 +82,45 @@ app.get("/api/movies/upcoming", async (req, res) => {
         });
     }
 });
+
+app.get("/api/movies/details/:id", async (req, res) => {
+    try{
+        const { id } = req.params;
+        const response = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${process.env.TMDB_API_KEY}&append_to_response=credits,videos`);
+
+        if(!response.ok) {
+            return res.status(response.status).json({
+                message: "Failed to fetch movie details"
+            });
+        }
+
+        const data = await response.json();
+        res.json(data);
+    }catch (error) {
+        console.error("Movie Details API Error:", error);
+        res.status(500).json({
+            message: "Something went wrong while fetching movie details"
+        });
+    }
+});
+
+app.get("/api/movies/similar/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+        const response = await fetch(`https://api.themoviedb.org/3/movie/${id}/similar?api_key=${process.env.TMDB_API_KEY}`);
+
+        if(!response.ok) {
+            return res.status(response.status).json ({
+                message: "Failed to fetch similar movies"
+            });
+        }
+
+        const data = await response.json();
+        res.json(data.results);
+    }catch (error) {
+        console.error("Similar Movies API Error:", error);
+        res.status(500).json({
+            message: "Something went wrong while fetching similar movies"
+        });
+    }
+});

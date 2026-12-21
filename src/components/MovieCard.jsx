@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 function MovieCard({ movie }) {
     const posterUrl = movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
         : null;
@@ -7,7 +9,8 @@ function MovieCard({ movie }) {
         : "N/A";
 
     return (
-        <div className="group overflow-hidden rounded-xl border border-white/10 bg-[#100e1b] transition-xl duration-300 hover:-translate-y-1 hover:border-violet-500/50">
+        <Link to={`/movie/${movie.id}`}
+         className="group overflow-hidden rounded-xl border border-white/10 bg-[#100e1b] transition-xl duration-300 hover:-translate-y-1 hover:border-violet-500/50">
             <div className="relative aspect-[2/3] overflow-hidden">
                 {posterUrl ? (
                     <img src={posterUrl}
@@ -29,7 +32,7 @@ function MovieCard({ movie }) {
                 <h3 className="truncate font-bold text-white"> {movie.title} </h3>
                 <p className="mt-2 text-sm text-gray-400"> {year} </p>
             </div>
-        </div>
+        </Link>
     );
 }
 

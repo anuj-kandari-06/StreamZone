@@ -5,6 +5,7 @@ import Home from "./Pages/Home";
 import Movies from "./Pages/Movies";
 import Series from "./Pages/Series";
 import Explore from "./Pages/Explore";
+import MovieDetails from "./Pages/MovieDetails";
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <Route path="/movies" element={<Movies />} />
         <Route path="/series" element={<Series />} />
         <Route path="/explore" element={<Explore />} />
+        <Route path="/movie/:id" element={<MovieDetails />}/>
       </Routes>
     </MainLayout>
   );
