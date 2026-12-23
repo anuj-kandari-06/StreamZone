@@ -9,7 +9,13 @@ function Home() {
         upcoming: []
     });
 
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState({
+    trending: true,
+    popular: true,
+        topRated: true,
+        upcoming: true
+    });
+
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -24,6 +30,7 @@ function Home() {
             const requests = endpoints.map(async (endpoint) => {
                 try {
                     const response = await fetch(`http://localhost:5000/api/movies/${endpoint.url}`);
+
                     if (!response.ok) {
                         throw new Error(`Failed to fetch ${endpoint.key}`);
                     }
@@ -36,11 +43,15 @@ function Home() {
 
                 } catch (error) {
                     console.error(`${endpoint.key} API Error:`, error);
+                } finally {
+                    setLoading((prev) => ({
+                        ...prev,
+                        [endpoint.key] : false
+                    }));
                 }
             });
 
             await Promise.allSettled(requests);
-            setLoading(false);
         }
 
         fetchMovies();
@@ -100,10 +111,10 @@ function Home() {
             <section className="bg-[#080710] px-5 py-16 sm:px-8 lg:px-12">
                 <div className="mx-auto max-w-[1440px]">
                     {[
-                        { title: "Trending Now", subtitle: "What to watch", movies: movieSections.trending },
-                        { title: "Popular Movies", subtitle: "Fan favourites", movies: movieSections.popular },
-                        { title: "Top Rated Movies", subtitle: "Highest rated", movies: movieSections.topRated },
-                        { title: "Upcoming Movies", subtitle: "Coming soon", movies: movieSections.upcoming }
+                        { key: "trending",  title: "Trending Now", subtitle: "What to watch", movies: movieSections.trending },
+                        { key: "popular", title: "Popular Movies", subtitle: "Fan favourites", movies: movieSections.popular },
+                        { key: "topRated", title: "Top Rated Movies", subtitle: "Highest rated", movies: movieSections.topRated },
+                        { key: "Upcoming", title: "Upcoming Movies", subtitle: "Coming soon", movies: movieSections.upcoming }
                     ].map((section) => (
                         <div key={section.title} className="mb-16 last:md-0">
                             <div className="mb-8 flex items-center justify-between">
@@ -121,7 +132,7 @@ function Home() {
                             </div>
 
                             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-                                {loading ? (
+                                {loading[section.key] ? (
                                     <p className="col-span-full text-gray-400">
                                         Loading movies....
                                     </p>

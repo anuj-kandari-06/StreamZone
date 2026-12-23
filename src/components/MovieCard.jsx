@@ -4,9 +4,8 @@ function MovieCard({ movie }) {
     const posterUrl = movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
         : null;
 
-    const year = movie.release_date
-        ? movie.release_date.slice(0, 4)
-        : "N/A";
+const date = movie.release_date || movie.first_air_date;
+const year = date ? date.slice(0, 4) : "N/A"; 
 
     return (
         <Link to={`/movie/${movie.id}`}
@@ -14,7 +13,9 @@ function MovieCard({ movie }) {
             <div className="relative aspect-[2/3] overflow-hidden">
                 {posterUrl ? (
                     <img src={posterUrl}
-                        alt={movie.title}
+                        alt={movie.title || "Movie Poster"}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 ) : (
                     <div className="flex h-full items-center justify-center bg-[#1a1728] text-sm text-gray-400">

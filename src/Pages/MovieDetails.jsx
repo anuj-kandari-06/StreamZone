@@ -373,7 +373,7 @@ function MovieDetails() {
 
 
             {similarMovies.length > 0 && (
-                <section className="mx-auto max-w-[1440px] px-6 pb-16 lg:px-12">
+                <section className="mx-auto max-w-[1440px] px-6 pb-16 py-40 lg:px-12">
 
                     <div className="mb-8">
                         <h2 className="text-2xl font-bold text-white sm:text-3xl">Similar Movies</h2>

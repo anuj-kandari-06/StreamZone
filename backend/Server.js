@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -5,101 +6,172 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const app = express();
+
 app.use(cors({
     origin: "http://localhost:5173"
 }));
 
 app.use(express.json());
 
-app.get("/", (req, res)=>{
-    res.send("STREAMZONE Backend is running!");
-});
+const cache = new Map();
+const pendingRequests = new Map();
 
-const PORT = process.env.PORT || 5000;
+const CACHE_TTL = 10 * 60 * 1000;
 
-app.listen(PORT, () => {
-  console.log(`STREAMZONE Backend running on port ${PORT}`);
-});
+async function getTMDBData(endpoint) {
+    const cachedData = cache.get(endpoint);
 
-app.get("/api/movies/trending", async (req, res) => {
-    try{
-        const response = await fetch(`https://api.themoviedb.org/3/trending/movie/day?api_key=${process.env.TMDB_API_KEY}`);
+    if (cachedData) {
+        if (cachedData.expiresAt > Date.now()) {
+            return cachedData.data;
+        }
 
-        if(!response.ok) {
-            return res.status(response.status).json({
-                message:"Failed to fetch movies from TMDB"
-            });
+        cache.delete(endpoint);
+    }
+
+    if (pendingRequests.has(endpoint)) {
+        return pendingRequests.get(endpoint);
+    }
+
+    if (!process.env.TMDB_API_KEY) {
+        throw new Error("TMDB API Key is missing");
+    }
+
+    const request = (async () => {
+        const url = new URL(`https://api.themoviedb.org/3${endpoint}`);
+
+        url.searchParams.set("api_key", process.env.TMDB_API_KEY);
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            const error = new Error("TMDB request failed");
+            error.status = response.status;
+            throw error;
         }
 
         const data = await response.json();
-        res.json(data.results);
-    }catch(error){
-        console.error("TMDB API Error:",error);
-        res.status(500).json({
-            message: "Something went-wrong while fetching movies"
+
+        cache.set(endpoint, {
+            data,
+            expiresAt: Date.now() + CACHE_TTL
+        });
+
+        return data;
+    })();
+
+    pendingRequests.set(endpoint, request);
+
+    try {
+        return await request;
+    } finally {
+        pendingRequests.delete(endpoint);
+    }
+}
+
+app.get("/", (req, res) => {
+    res.send("STREAMZONE Backend is running!");
+});
+
+app.get("/api/movies/trending", async (req, res) => {
+    try {
+        const data = await getTMDBData("/trending/movie/day");
+        res.json(data.results || []);
+    } catch (error) {
+        console.error("Trending API Error:", error);
+
+        res.status(error.status || 500).json({
+            message: "Failed to fetch trending movies"
         });
     }
 });
 
 app.get("/api/movies/popular", async (req, res) => {
-    try{
-        const response = await fetch(`https://api.themoviedb.org/3/movie/popular?api_key=${process.env.TMDB_API_KEY}`);
+    try {
+        const data = await getTMDBData("/movie/popular");
+        res.json(data.results || []);
+    } catch (error) {
+        console.error("Popular API Error:", error);
 
-        const data = await response.json();
-        res.json(data.results);
-    }catch(error){
-        console.error(error);
-        res.status(500).json({
-             message : "Failed to fetch popular movies"
+        res.status(error.status || 500).json({
+            message: "Failed to fetch popular movies"
         });
     }
 });
 
-app.get("/api/movies/top-rated", async(req, res) => {
-    try{
-        const response = await fetch(`https://api.themoviedb.org/3/movie/top_rated?api_key=${process.env.TMDB_API_KEY}`);
+app.get("/api/movies/top-rated", async (req, res) => {
+    try {
+        const data = await getTMDBData("/movie/top_rated");
+        res.json(data.results || []);
+    } catch (error) {
+        console.error("Top Rated API Error:", error);
 
-        const data = await response.json();
-        res.json(data.results);
-    }catch(error) {
-        console.error(error);
-        res.status(500).json( {
-            message : "Failed to fetch top rated movies"
+        res.status(error.status || 500).json({
+            message: "Failed to fetch top rated movies"
         });
     }
 });
 
 app.get("/api/movies/upcoming", async (req, res) => {
-    try{
-        const response = await fetch(`https://api.themoviedb.org/3/movie/upcoming?api_key=${process.env.TMDB_API_KEY}`);
+    try {
+        const data = await getTMDBData("/movie/upcoming");
+        res.json(data.results || []);
+    } catch (error) {
+        console.error("Upcoming API Error:", error);
 
-        const data = await response.json();
-        res.json(data.results);
-    }catch (error) {
-        console.error(error);
-        res.status(500).json ({
+        res.status(error.status || 500).json({
             message: "Failed to fetch upcoming movies"
         });
     }
 });
 
-app.get("/api/movies/details/:id", async (req, res) => {
-    try{
-        const { id } = req.params;
-        const response = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${process.env.TMDB_API_KEY}&append_to_response=credits,videos`);
+// Search Movies and TV Shows
+app.get("/api/movies/search", async (req, res) => {
+    try {
+        const query = req.query.query?.trim();
 
-        if(!response.ok) {
-            return res.status(response.status).json({
-                message: "Failed to fetch movie details"
+        if (!query) {
+            return res.status(400).json({
+                message: "Search query is required"
             });
         }
 
-        const data = await response.json();
+        const data = await getTMDBData(
+            `/search/multi?query=${encodeURIComponent(query)}&include_adult=false`
+        );
+
+        const results = (data.results || []).filter(
+            (item) =>
+                item.media_type === "movie" ||
+                item.media_type === "tv"
+        );
+
+        res.json(results);
+
+    } catch (error) {
+        console.error("Search API Error:", error);
+
+        res.status(error.status || 500).json({
+            message: "Failed to search movies and TV shows"
+        });
+    }
+});
+
+app.get("/api/movies/details/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const data = await getTMDBData(
+            `/movie/${id}?append_to_response=credits,videos`
+        );
+
         res.json(data);
-    }catch (error) {
+
+    } catch (error) {
         console.error("Movie Details API Error:", error);
-        res.status(500).json({
-            message: "Something went wrong while fetching movie details"
+
+        res.status(error.status || 500).json({
+            message: "Failed to fetch movie details"
         });
     }
 });
@@ -107,20 +179,78 @@ app.get("/api/movies/details/:id", async (req, res) => {
 app.get("/api/movies/similar/:id", async (req, res) => {
     try {
         const { id } = req.params;
-        const response = await fetch(`https://api.themoviedb.org/3/movie/${id}/similar?api_key=${process.env.TMDB_API_KEY}`);
 
-        if(!response.ok) {
-            return res.status(response.status).json ({
-                message: "Failed to fetch similar movies"
-            });
-        }
+        const data = await getTMDBData(`/movie/${id}/similar`);
 
-        const data = await response.json();
-        res.json(data.results);
-    }catch (error) {
+        res.json(data.results || []);
+
+    } catch (error) {
         console.error("Similar Movies API Error:", error);
-        res.status(500).json({
-            message: "Something went wrong while fetching similar movies"
+
+        res.status(error.status || 500).json({
+            message: "Failed to fetch similar movies"
         });
     }
+});
+
+app.get("/api/movies/genres" ,async (req, res) => {
+    try{
+        const data = await getTMDBData("/genre/movie/list");
+        res.json(data.genres || []);
+    } catch (error) {
+        console.error("Genre fetch error:",error);
+        res.status(500).json({
+             error: "Failed to fetch movie genre" });
+    }
+});
+
+app.get("/api/movies/discover", async (req, res) => {
+    try{
+        const page = Math.max(1,Number(req.query.page) || 1);
+        const sortBy = req.query.sort_by || "popularity.desc";
+        const genre = req.query.genre;
+
+        const allowedSorts = [
+            "popularity.desc", 
+            "vote_average.desc",
+            "primary_release_date.desc"
+        ];
+
+        if(!allowedSorts.includes(sortBy)) {
+            return res.status(400).json({
+                error: "Invalid sort option"
+            });
+        }
+        const params = new URLSearchParams({
+            page: String(page),
+            sort_by: sortBy,
+            include_adult: "false",
+            "vote_count.gte": "50"
+        });
+
+        if(genre) {
+            if(!/^\d+$/.text(genre)) {
+                return res.status(400).json ({
+                    error: "Invalid genre"
+                });
+            }
+
+            params.set("With_genres", genre);
+        }
+
+        const data = await getTMDBData(`/discover/movie?${params.toString()}`);
+        res.json(data);
+    } catch (error) {
+        console.error("Discover movies error:", error);
+        res.status(500).json({
+            error: "Failed to fetch movies"
+        });
+    }
+});
+
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+    console.log(`STREAMZONE Backend running on port ${PORT}`);
 });
