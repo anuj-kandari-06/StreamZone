@@ -10,7 +10,7 @@ const year = date ? date.slice(0, 4) : "N/A";
     return (
         <Link to={`/movie/${movie.id}`}
          className="group overflow-hidden rounded-xl border border-white/10 bg-[#100e1b] transition-xl duration-300 hover:-translate-y-1 hover:border-violet-500/50">
-            <div className="relative aspect-[2/3] overflow-hidden">
+            <div className="relative aspect-[3/4] overflow-hidden">
                 {posterUrl ? (
                     <img src={posterUrl}
                         alt={movie.title || "Movie Poster"}
