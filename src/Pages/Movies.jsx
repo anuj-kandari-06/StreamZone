@@ -160,11 +160,11 @@ function Movies() {
                 </div>
 
                 {loading ? (
-                    <div className="grid grid-cols-2 gap-x-5 gap-y-12 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                    <div className="grid grid-cols-2 gap-x-5 gap-y-12 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-[repeat(auto-fill,230px)]">
                         {Array.from({ length: 12 }).map((_, index) => (
                             <div
                                 key={index}
-                                className="aspect-[3/4] animate-pulse rounded-xl bg-white/[0.06]"
+                                className="aspect-[2/3] animate-pulse rounded-xl bg-white/[0.06]"
                             />
                         ))}
                     </div>

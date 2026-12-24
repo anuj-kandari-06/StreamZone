@@ -125,7 +125,6 @@ app.get("/api/movies/upcoming", async (req, res) => {
     }
 });
 
-// Search Movies and TV Shows
 app.get("/api/movies/search", async (req, res) => {
     try {
         const query = req.query.query?.trim();
@@ -229,13 +228,13 @@ app.get("/api/movies/discover", async (req, res) => {
         });
 
         if(genre) {
-            if(!/^\d+$/.text(genre)) {
+            if(!/^\d+$/.test(genre)) {
                 return res.status(400).json ({
                     error: "Invalid genre"
                 });
             }
 
-            params.set("With_genres", genre);
+            params.set("with_genres", genre);
         }
 
         const data = await getTMDBData(`/discover/movie?${params.toString()}`);
@@ -248,6 +247,101 @@ app.get("/api/movies/discover", async (req, res) => {
     }
 });
 
+app.get("/api/series/discover", async(req, res) => {
+    try{
+        const page = Math.max(1, Number(req.query.page) || 1);
+        const sortBy = req.query.sort_by || "popularity.desc";
+        const genre = req.query.genre;
+
+        const allowedSorts = [
+            "popularity.desc",
+            "vote_average.desc",
+            "first_air_date.desc"
+        ];
+
+        if(!allowedSorts.includes(sortBy)) {
+            return res.status(400).json({
+                error: "Invalid sort option"
+            });
+        }
+
+        const params = new URLSearchParams({
+            page: String(page),
+            sort_by: sortBy,
+            include_adult: "false",
+            "vote_count.gte": "50"
+        });
+
+        if(genre) {
+            if(!/^\d+$/.test(genre)) {
+                return res.status(400).json({
+                    error: "Invalid genre"
+                });
+            }
+            params.set("with_genres", genre);
+        }
+
+        const data = await getTMDBData(`/discover/tv?${params.toString()}`);
+        res.json(data);
+    } catch (error) {
+        console.error("Discover Series Error:", error);
+        res.status(error.status || 500).json({
+            error: "Failed to fetch TV series"
+        });
+    }
+});
+
+app.get("/api/series/genres", async(req, res) => {
+    try{
+        const data = await getTMDBData("/genre/tv/list");
+        res.json(data.genres || []);
+    } catch (error) {
+        console.error("TV Genres Error:", error);
+        res.status(error.status || 500).json({
+            error: "Failed to fetch TV genres"
+        });
+    }
+});
+
+app.get("/api/series/details/:id", async(req, res) => {
+    try{
+        const { id } = req.params;
+        if(!/^\d+$/.test(id)) {
+            return res.status(400).json({
+                error: "Invalid series ID"
+            });
+        }
+
+        const data = await getTMDBData(`/tv/${id}?append_to_response=credits,videos`);
+        res.json(data);
+    }catch(error) {
+        console.error("TV Series Details Error:", error);
+        res.status(error.status || 500).json({
+            error: "Failed to fetch TV series details"
+        });
+    }
+});
+
+app.get("/api/series/similar/:id", async(req, res) => {
+    try{
+        const { id } = req.params;
+
+        if(!/^\d+$/.test(id)) {
+            return res.status(400).json({
+                error: "Invalid series ID"
+            });
+        }
+
+        const data = await getTMDBData(`/tv/${id}/similar`);
+        res.json(data.results || []);
+    }catch(error) {
+        console.error("Similar TV Series Error:", error);
+        res.status(error.status || 500).json({
+            error: "Failed to fetch similar Tv series"
+        });
+    }
+    
+});
 
 const PORT = process.env.PORT || 5000;
 
